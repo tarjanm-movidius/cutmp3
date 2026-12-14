@@ -1131,7 +1131,8 @@ $03 – UTF-8 encoded Unicode, in ID3v2.4.
 long importid3v2(long seekpos)
 {
 	long length=0, pos=0, i=0, j=0;
-	int size=0, hasexthdr=0, exthdrsize=0, footerlength=0;
+	long size=0;
+	int hasexthdr=0, exthdrsize=0, footerlength=0;
 	unsigned char a,b,c,d;
 	unsigned int encoding=0;
 	int ssf=1; // synch safe factor
@@ -1165,7 +1166,7 @@ long importid3v2(long seekpos)
 	if (minorv>=3 && (a & 0x40)) hasexthdr=1;		// has extended header?
 	if (minorv==4 && (b & 0x10)) footerlength=10; 	// has footer?
 											// skip 4 bytes tag length info
-	if (hasexthdr)
+	if (hasexthdr && length>=14)
 	{
 		/* skip ext header */
 		a=id3v2[10];
@@ -1186,10 +1187,11 @@ long importid3v2(long seekpos)
 			DBGPRINT(5, "\n *debug* loopstart pos=%ld length=%ld footerlength=%i\n",pos,length,footerlength);
 			if (pos+4>=length-footerlength) break;
 
-			while ((id3v2[pos]<48 || id3v2[pos]>90) && pos<length)
+			while (pos<length && (id3v2[pos]<48 || id3v2[pos]>90))
 			{
 				pos++;
 			}
+			if (pos+11>length-footerlength) break; /* no room for a frame header and its first byte */
 			DBGPRINT(5, " *debug* after alphanum pos=%ld\n",pos);
 
 			a=id3v2[pos];
@@ -1210,11 +1212,13 @@ long importid3v2(long seekpos)
 				d=id3v2[pos+3];
 				pos=pos+6; /* also skip 2 flag bytes */
 				size=a*128*ssf*128*ssf*128*ssf+b*128*ssf*128*ssf+c*128*ssf+d;
+				if (size<0 || pos+size>length-footerlength || pos>=length) break; /* frame larger than the tag */
 				encoding=id3v2[pos]; pos++; size=size-1;
 				if (encoding==1){pos=pos+2; size=size-2;}
-				DBGPRINT(5, " *debug* frame size %d pos=%ld\n",size,pos);
+				if (size<0) size=0; /* declared size smaller than the encoding bytes: no text, the frame still ends at fend */
+				DBGPRINT(5, " *debug* frame size %lld pos=%ld\n",size,pos);
 				i=0;
-				for (j=pos; j<pos+size && i<255; j++)
+				for (j=pos; j<pos+size && i<254; j++)
 				{
 					title[i]=id3v2[j]; i++;
 					if (encoding==1){j++;}
@@ -1231,11 +1235,13 @@ long importid3v2(long seekpos)
 				d=id3v2[pos+3];
 				pos=pos+6; /* also skip 2 flag bytes */
 				size=a*128*ssf*128*ssf*128*ssf+b*128*ssf*128*ssf+c*128*ssf+d;
+				if (size<0 || pos+size>length-footerlength || pos>=length) break; /* frame larger than the tag */
 				encoding=id3v2[pos]; pos++; size=size-1;
 				if (encoding==1){pos=pos+2; size=size-2;}
-				DBGPRINT(5, " *debug* frame size %d pos=%ld\n",size,pos);
+				if (size<0) size=0; /* declared size smaller than the encoding bytes: no text, the frame still ends at fend */
+				DBGPRINT(5, " *debug* frame size %lld pos=%ld\n",size,pos);
 				i=0;
-				for (j=pos; j<pos+size && i<255; j++)
+				for (j=pos; j<pos+size && i<254; j++)
 				{
 					artist[i]=id3v2[j]; i++;
 					if (encoding==1){j++;}
@@ -1252,11 +1258,13 @@ long importid3v2(long seekpos)
 				d=id3v2[pos+3];
 				pos=pos+6; /* also skip 2 flag bytes */
 				size=a*128*ssf*128*ssf*128*ssf+b*128*ssf*128*ssf+c*128*ssf+d;
+				if (size<0 || pos+size>length-footerlength || pos>=length) break; /* frame larger than the tag */
 				encoding=id3v2[pos]; pos++; size=size-1;
 				if (encoding==1){pos=pos+2; size=size-2;}
-				DBGPRINT(5, " *debug* frame size %d pos=%ld\n",size,pos);
+				if (size<0) size=0; /* declared size smaller than the encoding bytes: no text, the frame still ends at fend */
+				DBGPRINT(5, " *debug* frame size %lld pos=%ld\n",size,pos);
 				i=0;
-				for (j=pos; j<pos+size && i<255; j++)
+				for (j=pos; j<pos+size && i<254; j++)
 				{
 					year[i]=id3v2[j]; i++;
 					if (encoding==1){j++;}
@@ -1273,11 +1281,13 @@ long importid3v2(long seekpos)
 				d=id3v2[pos+3];
 				pos=pos+6; /* also skip 2 flag bytes */
 				size=a*128*ssf*128*ssf*128*ssf+b*128*ssf*128*ssf+c*128*ssf+d;
+				if (size<0 || pos+size>length-footerlength || pos>=length) break; /* frame larger than the tag */
 				encoding=id3v2[pos]; pos++; size=size-1;
 				if (encoding==1){pos=pos+2; size=size-2;}
-				DBGPRINT(5, " *debug* frame size %d pos=%ld\n",size,pos);
+				if (size<0) size=0; /* declared size smaller than the encoding bytes: no text, the frame still ends at fend */
+				DBGPRINT(5, " *debug* frame size %lld pos=%ld\n",size,pos);
 				i=0;
-				for (j=pos; j<pos+size && i<255; j++)
+				for (j=pos; j<pos+size && i<254; j++)
 				{
 					year[i]=id3v2[j]; i++;
 					if (encoding==1){j++;}
@@ -1294,11 +1304,13 @@ long importid3v2(long seekpos)
 				d=id3v2[pos+3];
 				pos=pos+6; /* also skip 2 flag bytes */
 				size=a*128*ssf*128*ssf*128*ssf+b*128*ssf*128*ssf+c*128*ssf+d;
+				if (size<0 || pos+size>length-footerlength || pos>=length) break; /* frame larger than the tag */
 				encoding=id3v2[pos]; pos++; size=size-1;
 				if (encoding==1){pos=pos+2; size=size-2;}
-				DBGPRINT(5, " *debug* frame size %d pos=%ld\n",size,pos);
+				if (size<0) size=0; /* declared size smaller than the encoding bytes: no text, the frame still ends at fend */
+				DBGPRINT(5, " *debug* frame size %lld pos=%ld\n",size,pos);
 				i=0;
-				for (j=pos; j<pos+size && i<255; j++)
+				for (j=pos; j<pos+size && i<254; j++)
 				{
 					album[i]=id3v2[j]; i++;
 					if (encoding==1){j++;}
@@ -1315,11 +1327,13 @@ long importid3v2(long seekpos)
 				d=id3v2[pos+3];
 				pos=pos+6; /* also skip 2 flag bytes */
 				size=a*128*ssf*128*ssf*128*ssf+b*128*ssf*128*ssf+c*128*ssf+d;
+				if (size<0 || pos+size>length-footerlength || pos>=length) break; /* frame larger than the tag */
 				encoding=id3v2[pos]; pos++; size=size-1;
 				if (encoding==1){pos=pos+2; size=size-2;}
-				DBGPRINT(5, " *debug* frame size %d pos=%ld\n",size,pos);
+				if (size<0) size=0; /* declared size smaller than the encoding bytes: no text, the frame still ends at fend */
+				DBGPRINT(5, " *debug* frame size %lld pos=%ld\n",size,pos);
 				i=0;
-				for (j=pos; j<pos+size && i<255; j++)
+				for (j=pos; j<pos+size && i<254; j++)
 				{
 					track[i]=id3v2[j]; i++;
 					if (encoding==1){j++;}
@@ -1336,13 +1350,15 @@ long importid3v2(long seekpos)
 				d=id3v2[pos+3];
 				pos=pos+6; /* also skip 2 flag bytes */
 				size=a*128*ssf*128*ssf*128*ssf+b*128*ssf*128*ssf+c*128*ssf+d;
-				DBGPRINT(5, " *debug* frame size %d pos=%ld\n",size,pos);
+				if (size<0 || pos+size>length-footerlength || pos>=length) break; /* frame larger than the tag */
+				DBGPRINT(5, " *debug* frame size %lld pos=%ld\n",size,pos);
 				encoding=id3v2[pos]; pos++; size=size-1;
 				pos=pos+3; size=size-3;// skip language info
-				while ((id3v2[pos]<32 || id3v2[pos]>253) && pos<length){pos++; size--;} // skip no-text-chars
-				DBGPRINT(5, " *debug* frame size %d pos=%ld\n",size,pos);
+				while (pos<length && (id3v2[pos]<32 || id3v2[pos]>253)){pos++; size--;} // skip no-text-chars
+				if (size<0) size=0; /* declared size smaller than the encoding bytes: no text, the frame still ends at fend */
+				DBGPRINT(5, " *debug* frame size %lld pos=%ld\n",size,pos);
 				i=0;
-				for (j=pos; j<pos+size && i<255; j++)
+				for (j=pos; j<pos+size && i<254; j++)
 				{
 					comment[i]=id3v2[j]; i++;
 					if (encoding==1){j++;}
@@ -1362,8 +1378,8 @@ long importid3v2(long seekpos)
 				d=id3v2[pos+3];
 				pos=pos+6; /* skip 2 flag bytes */
 				size=a*128*ssf*128*ssf*128*ssf+b*128*ssf*128*ssf+c*128*ssf+d;
-				DBGPRINT(5, "\n *debug* skip size=%d length=%ld\n",size,length);
-				if (pos+size>length) break;
+				DBGPRINT(5, "\n *debug* skip size=%lld length=%ld\n",size,length);
+				if (size<0 || pos+size>length-footerlength) break;
 				pos=pos+size;
 				DBGPRINT(5, "\n *debug* next pos=%ld \n",pos);
 			}
@@ -1380,6 +1396,7 @@ long importid3v2(long seekpos)
 			c=id3v2[pos+2];
 			pos=pos+3;
 
+			if (pos+4>length) break; /* no room for the frame size and a first byte */
 			if (a==0 && b==0 && c==0) break; /* is padding at the end of the tag */
 
 			else if (a=='T' && b=='T' && c=='2') /* read title */
@@ -1389,15 +1406,18 @@ long importid3v2(long seekpos)
 				c=id3v2[pos+2];
 				pos=pos+3;
 				size=a*256*256+b*256+c;
+				if (size<0 || pos+size>length || pos>=length) break; /* frame larger than the tag */
 				if (id3v2[pos]==0){encoding=0;}
 				if (id3v2[pos]==1){encoding=1;}
-				while ((id3v2[pos]<32 || id3v2[pos]>253) && pos<length){pos++; size--;} // skip no-text-chars
+				while (pos<length && (id3v2[pos]<32 || id3v2[pos]>253)){pos++; size--;} // skip no-text-chars
+				if (size<0) size=0; /* declared size smaller than the encoding bytes: no text, the frame still ends at fend */
 				i=0;
-				for (j=pos; j<pos+size && i<255; j++)
+				for (j=pos; j<pos+size && i<254; j++)
 				{
 					title[i]=id3v2[j]; i++;
 					if (encoding==1){j++;}
 				}
+				title[i]='\0';
 				pos=pos+size;
 			}
 			else if (a=='T' && b=='P' && c=='1') /* read artist */
@@ -1407,15 +1427,18 @@ long importid3v2(long seekpos)
 				c=id3v2[pos+2];
 				pos=pos+3;
 				size=a*256*256+b*256+c;
+				if (size<0 || pos+size>length || pos>=length) break; /* frame larger than the tag */
 				if (id3v2[pos]==0){encoding=0;}
 				if (id3v2[pos]==1){encoding=1;}
-				while ((id3v2[pos]<32 || id3v2[pos]>253) && pos<length){pos++; size--;} // skip no-text-chars
+				while (pos<length && (id3v2[pos]<32 || id3v2[pos]>253)){pos++; size--;} // skip no-text-chars
+				if (size<0) size=0; /* declared size smaller than the encoding bytes: no text, the frame still ends at fend */
 				i=0;
-				for (j=pos; j<pos+size && i<255; j++)
+				for (j=pos; j<pos+size && i<254; j++)
 				{
 					artist[i]=id3v2[j]; i++;
 					if (encoding==1){j++;}
 				}
+				artist[i]='\0';
 				pos=pos+size;
 			}
 			else if (a=='T' && b=='Y' && c=='E') /* read year */
@@ -1425,15 +1448,18 @@ long importid3v2(long seekpos)
 				c=id3v2[pos+2];
 				pos=pos+3;
 				size=a*256*256+b*256+c;
+				if (size<0 || pos+size>length || pos>=length) break; /* frame larger than the tag */
 				if (id3v2[pos]==0){encoding=0;}
 				if (id3v2[pos]==1){encoding=1;}
-				while ((id3v2[pos]<32 || id3v2[pos]>253) && pos<length){pos++; size--;} // skip no-text-chars
+				while (pos<length && (id3v2[pos]<32 || id3v2[pos]>253)){pos++; size--;} // skip no-text-chars
+				if (size<0) size=0; /* declared size smaller than the encoding bytes: no text, the frame still ends at fend */
 				i=0;
-				for (j=pos; j<pos+size && i<255; j++)
+				for (j=pos; j<pos+size && i<254; j++)
 				{
 					year[i]=id3v2[j]; i++;
 					if (encoding==1){j++;}
 				}
+				year[i]='\0';
 				pos=pos+size;
 			}
 			else if (a=='C' && b=='O' && c=='M') /* read comment */
@@ -1443,15 +1469,18 @@ long importid3v2(long seekpos)
 				c=id3v2[pos+2];
 				pos=pos+3;
 				size=a*256*256+b*256+c;
+				if (size<0 || pos+size>length || pos>=length) break; /* frame larger than the tag */
 				if (id3v2[pos]==0){encoding=0;}
 				if (id3v2[pos]==1){encoding=1;}
-				while ((id3v2[pos]<32 || id3v2[pos]>253) && pos<length){pos++; size--;} // skip no-text-chars
+				while (pos<length && (id3v2[pos]<32 || id3v2[pos]>253)){pos++; size--;} // skip no-text-chars
+				if (size<0) size=0; /* declared size smaller than the encoding bytes: no text, the frame still ends at fend */
 				i=0;
-				for (j=pos; j<pos+size && i<255; j++)
+				for (j=pos; j<pos+size && i<254; j++)
 				{
 					comment[i]=id3v2[j]; i++;
 					if (encoding==1){j++;}
 				}
+				comment[i]='\0';
 				pos=pos+size;
 			}
 			else if (a=='T' && b=='A' && c=='L') /* read album */
@@ -1461,15 +1490,18 @@ long importid3v2(long seekpos)
 				c=id3v2[pos+2];
 				pos=pos+3;
 				size=a*256*256+b*256+c;
+				if (size<0 || pos+size>length || pos>=length) break; /* frame larger than the tag */
 				if (id3v2[pos]==0){encoding=0;}
 				if (id3v2[pos]==1){encoding=1;}
-				while ((id3v2[pos]<32 || id3v2[pos]>253) && pos<length){pos++; size--;} // skip no-text-chars
+				while (pos<length && (id3v2[pos]<32 || id3v2[pos]>253)){pos++; size--;} // skip no-text-chars
+				if (size<0) size=0; /* declared size smaller than the encoding bytes: no text, the frame still ends at fend */
 				i=0;
-				for (j=pos; j<pos+size && i<255; j++)
+				for (j=pos; j<pos+size && i<254; j++)
 				{
 					album[i]=id3v2[j]; i++;
 					if (encoding==1){j++;}
 				}
+				album[i]='\0';
 				pos=pos+size;
 			}
 //			else if (a>=48 && a<=90 && b>=48 && b<=90 && c>=48 && c<=90 && d>=48 && d<=90)
