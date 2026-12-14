@@ -230,7 +230,7 @@ unsigned int channels(unsigned char fourthbyte)
 
 #define INVALID_HDR { 0x00, 0x08, 0xFC, 0x02 }
 
-inline unsigned int is_hdr(unsigned char *buf)
+static inline unsigned int is_hdr(unsigned char *buf)
 {
     /* http://www.mp3-tech.org/programmer/frame_header.html */
 	if (buf[0] == 255
