@@ -1378,6 +1378,7 @@ BOOL InitMP3(void)
 // struct mpstr *gmp=NULL; /* from line 172 */
     if (gmp==NULL) {
         gmp=(struct mpstr *)malloc(sizeof(struct mpstr));
+        if(!gmp) {perror("InitMP3 malloc()"); exitseq(71);}
         DBGPRINT(7, "\nafter gmp=(struct...");
     }
     memset(gmp, 0, sizeof(struct mpstr));
@@ -1698,6 +1699,10 @@ unsigned int get_framelevel(FILE *zin, int framenum)
                  */
                 framepower=(short *)malloc((maxframe) * sizeof(short)*16); /* JP: added *16 */
                 frameoffset=(long *)malloc((1+maxframe) * sizeof(long)*16); /* JP: added *16 */
+                if (framepower == NULL || frameoffset == NULL) {
+                    perror("frame array malloc()");
+                    exitseq(71);
+                }
                 frameoffset[maxframe]= filelen;
             }
 

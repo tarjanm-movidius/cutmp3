@@ -714,6 +714,7 @@ unsigned long frewind (long seekpos,long rewtime)
 void copyfile(FILE *outfile, FILE *infile, size_t nbyte)
 {
 	char *buf = malloc(FS_BLOCK_SIZE);
+	if(!buf) {perror("copyfile malloc()"); exit(71);}
 	ssize_t read_sz, write_sz;
 
 	while(nbyte) {
@@ -2644,6 +2645,7 @@ void cutfromtable(char *tablename, char *prefix)
 	DBGPRINT(7, " cutfromtable()\n");
 
 	timefile = fopen(tablename,"rb");
+	if (timefile == NULL) {perror(tablename); exitseq(3);}
 	/* Load BUFFER Bytes into unsigned buffer[] */
 	for (pos2=0 ; pos2<BUFFER ; pos2++) ttable[pos2]=fgetc(timefile);
 	fclose(timefile);
@@ -2841,6 +2843,7 @@ int main(int argc, char *argv[])
 	char *tablename = NULL;
 	char *prefix = malloc(FN_LEN);
 	void (*play)(long playpos) = playsel;
+	if(!prefix) {perror("main malloc()"); exit(71);}
 	prefix[0] = 0;
 
 /* ------------------------------------------------------------------------- */
@@ -2962,11 +2965,13 @@ int main(int argc, char *argv[])
 	if (stdoutwrite==0) setvbuf(stdout,NULL,_IONBF,0); /* switch off buffered output to stdout when writing to file */
 
 	mp3file = fopen(filename, "rb");
+	if (mp3file == NULL) {perror(filename); exitseq(2);}
 
 	/* get filesize and set outpoint to it */
 	fseek(mp3file, 0, SEEK_END);
 	outpoint=filesize=ftell(mp3file);
 	framepos1000 = (long*)malloc((filesize/384 + 1999) / 1000 * sizeof(long));	// Framenum with minimum theoretical size / 1000 + 1
+	if (framepos1000 == NULL) {perror("framepos1000 malloc()"); exitseq(71);}
 
 	/* Check beginning of file: set audiobegin */
 	if ((audiobegin = skipid3v2(0)) == 0) {
